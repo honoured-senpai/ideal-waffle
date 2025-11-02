@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Minimal Dark — Productivity Dashboard</title>
+  <style>
+    :root{
+      --bg1:#0b0b0d; --bg2:#0f1113; --card:#0e1114; --muted:#9aa0a6; --accent:#7dd3fc;
+      --glass: rgba(255,255,255,0.03);
+      --radius:14px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,'Helvetica Neue',Arial;
+      background: linear-gradient(180deg,var(--bg1),var(--bg2)); color:#e6eef6; -webkit-font-smoothing:antialiased;
+      display:flex; align-items:center; justify-content:center; padding:36px;
+    }
+
+    /* Blurred water-droplet background */
+    .scene{position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden}
+    .droplet-layer{
+      position:absolute; inset:-20%; background-image:
+        radial-gradient(circle at 10% 20%, rgba(255,255,255,0.03) 0 2rem, transparent 2.2rem),
+        radial-gradient(circle at 70% 30%, rgba(255,255,255,0.02) 0 3rem, transparent 3.2rem),
+        radial-gradient(circle at 40% 80%, rgba(255,255,255,0.02) 0 2.2rem, transparent 2.4rem),
+        radial-gradient(circle at 85% 75%, rgba(255,255,255,0.015) 0 4rem, transparent 4.2rem),
+        radial-gradient(circle at 20% 60%, rgba(255,255,255,0.02) 0 2rem, transparent 2.2rem);
+      transform:scale(1.4); filter:blur(8px) saturate(120%);
+      opacity:0.6; mix-blend-mode:overlay; animation: float 14s linear infinite;
+    }
+    .condensation{
+      position:absolute; inset:0; background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.25));
+      backdrop-filter: blur(6px) saturate(120%);
+    }
+    @keyframes float{0%{transform:translateY(0) scale(1.4)}50%{transform:translateY(-6%) scale(1.45)}100%{transform:translateY(0) scale(1.4)}}
+
+    /* Main card grid */
+    .card{
+      position:relative; z-index:1; width:1100px; max-width:calc(100% - 48px);
+      display:grid; grid-template-columns: 360px 1fr 360px; gap:20px;
+      padding:28px; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:20px; box-shadow: 0 10px 30px rgba(2,6,23,0.7); border:1px solid rgba(255,255,255,0.03)
+    }
+
+    header{grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:16px}
+    .title{display:flex; gap:12px; align-items:center}
+    .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,#0f1724 0%, #0b1220 60%);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;color:var(--accent);box-shadow:0 4px 12px rgba(0,0,0,0.6)}
+    h1{font-size:18px;margin:0}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+
+    /* Cards */
+    .panel{background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.015)); padding:18px;border-radius:12px; border:1px solid rgba(255,255,255,0.02)}
+    .center{display:flex;align-items:center;justify-content:center}
+
+    /* Pomodoro */
+    .timer{display:flex;flex-direction:column;align-items:center;gap:14px}
+    .ring{width:200px;height:200px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) 0deg, rgba(255,255,255,0.04) 0deg);box-shadow: inset 0 -10px 30px rgba(0,0,0,0.6)}
+    .time{font-size:36px;font-weight:700}
+    .sub{font-size:12px;color:var(--muted)}
+    .controls{display:flex;gap:8px}
+    button.btn{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:8px 12px;border-radius:10px;color:inherit;font-weight:600;cursor:pointer}
+    button.btn.primary{background:linear-gradient(90deg, rgba(125,211,252,0.12), rgba(125,211,252,0.06));border-color:rgba(125,211,252,0.18)}
+
+    /* To-do */
+    .todo{display:flex;flex-direction:column;gap:12px}
+    .todo input.add{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:inherit}
+    .list{display:flex;flex-direction:column;gap:8px;max-height:360px;overflow:auto;padding-right:6px}
+    .item{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;border:1px solid rgba(255,255,255,0.02);background:rgba(0,0,0,0.15)}
+    .item.completed{opacity:0.5;text-decoration:line-through}
+    .small-btn{border:0;background:transparent;color:var(--muted);cursor:pointer}
+
+    /* Notes */
+    textarea{width:100%;min-height:420px;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);background:transparent;color:inherit;resize:vertical}
+
+    footer.meta{grid-column:1/-1;display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:8px}
+
+    /* Responsive */
+    @media (max-width:980px){.card{grid-template-columns:1fr; width:calc(100% - 24px)} .ring{width:180px;height:180px} textarea{min-height:220px}}
+  </style>
+</head>
+<body>
+  <div class="scene" aria-hidden="true">
+    <div class="droplet-layer"></div>
+    <div class="condensation"></div>
+  </div>
+
+  <main class="card" role="main">
+    <header>
+      <div class="title">
+        <div class="logo">pd</div>
+        <div>
+          <h1>Minimal Dark — Productivity</h1>
+          <p class="lead">Pomodoro • Tasks • Notes — all in one calm page</p>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div id="quote" class="lead">"Breathe and begin."</div>
+        <div class="sub">Minimal dark • auto-save in browser</div>
+      </div>
+    </header>
+
+    <!-- Pomodoro -->
+    <section class="panel timer" aria-labelledby="timer-heading">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+        <div style="font-weight:700">Focus</div>
+        <div class="sub">Press <strong>Space</strong> to Start/Pause</div>
+      </div>
+
+      <div id="ring" class="ring" role="timer" aria-live="polite">
+        <div style="text-align:center">
+          <div id="time" class="time">25:00</div>
+          <div id="mode" class="sub">Focus</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="startPause" class="btn primary">Start</button>
+        <button id="skip" class="btn">Skip</button>
+        <button id="reset" class="btn">Reset</button>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:6px">
+        <button id="t25" class="btn">25 / 5</button>
+        <button id="t50" class="btn">50 / 10</button>
+        <button id="tCustom" class="btn">Custom</button>
+      </div>
+    </section>
+
+    <!-- To-do -->
+    <section class="panel todo" aria-labelledby="todo-heading">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-weight:700">To‑Do</div>
+        <div class="sub">Tasks saved locally</div>
+      </div>
+      <input id="todoInput" class="add" placeholder="Add a task and press Enter" />
+      <div id="list" class="list" aria-live="polite"></div>
+    </section>
+
+    <!-- Notes -->
+    <section class="panel" aria-labelledby="notes-heading">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div style="font-weight:700">Notes</div>
+        <div class="sub">Auto-saves as you type</div>
+      </div>
+      <textarea id="notes" placeholder="Brain dump, plan the day, or paste templates..."></textarea>
+    </section>
+
+    <footer class="meta">
+      <div>Built for focus — dark minimal</div>
+      <div>Shortcuts: Space = start/pause • Ctrl+S = save note</div>
+    </footer>
+  </main>
+
+  <script>
+    /* --- Utilities & storage keys --- */
+    const LS = { TODOS:'pd_todos_v1', NOTES:'pd_notes_v1', TIMER:'pd_timer_v1' };
+
+    /* --- Quotes --- */
+    const QUOTES = [
+      "Breathe and begin.",
+      "Do the small thing now.",
+      "Focus on one thing — finish it.",
+      "Start where you are.",
+      "Progress, not perfection."
+    ];
+    document.getElementById('quote').textContent = QUOTES[Math.floor(Math.random()*QUOTES.length)];
+
+    /* --- NOTES --- */
+    const notesEl = document.getElementById('notes');
+    notesEl.value = localStorage.getItem(LS.NOTES) || '';
+    let saveNotesTimeout = null;
+    notesEl.addEventListener('input', ()=>{
+      clearTimeout(saveNotesTimeout);
+      saveNotesTimeout = setTimeout(()=> localStorage.setItem(LS.NOTES, notesEl.value), 600);
+    });
+    window.addEventListener('beforeunload', ()=> localStorage.setItem(LS.NOTES, notesEl.value));
+
+    /* --- TODOs --- */
+    const listEl = document.getElementById('list');
+    const inputEl = document.getElementById('todoInput');
+    let todos = JSON.parse(localStorage.getItem(LS.TODOS) || '[]');
+
+    function saveTodos(){ localStorage.setItem(LS.TODOS, JSON.stringify(todos)); }
+    function renderTodos(){ listEl.innerHTML=''; todos.forEach((t,i)=>{
+      const it = document.createElement('div'); it.className='item'+(t.done?' completed':'');
+      const cb = document.createElement('input'); cb.type='checkbox'; cb.checked = !!t.done; cb.addEventListener('change', ()=>{ t.done = cb.checked; saveTodos(); renderTodos(); });
+      const txt = document.createElement('div'); txt.style.flex='1'; txt.textContent = t.text;
+      const del = document.createElement('button'); del.className='small-btn'; del.textContent='✕'; del.title='Delete'; del.addEventListener('click', ()=>{ todos.splice(i,1); saveTodos(); renderTodos(); });
+      it.appendChild(cb); it.appendChild(txt); it.appendChild(del); listEl.appendChild(it);
+    })}
+    inputEl.addEventListener('keydown', (e)=>{ if(e.key==='Enter' && inputEl.value.trim()){ todos.unshift({text:inputEl.value.trim(), done:false}); inputEl.value=''; saveTodos(); renderTodos(); }});
+    renderTodos();
+
+    /* --- Pomodoro Timer --- */
+    const timeEl = document.getElementById('time');
+    const modeEl = document.getElementById('mode');
+    const ringEl = document.getElementById('ring');
+    const startBtn = document.getElementById('startPause');
+    const skipBtn = document.getElementById('skip');
+    const resetBtn = document.getElementById('reset');
+    const t25 = document.getElementById('t25');
+    const t50 = document.getElementById('t50');
+    const tCustom = document.getElementById('tCustom');
+
+    // Timer state & defaults
+    let state = JSON.parse(localStorage.getItem(LS.TIMER) || 'null') || {
+      running:false, mode:'focus', focus:25*60, break:5*60, remaining:25*60
+    };
+
+    function saveState(){ localStorage.setItem(LS.TIMER, JSON.stringify(state)); }
+
+    function format(s){ const mm = Math.floor(s/60).toString().padStart(2,'0'); const ss = (s%60).toString().padStart(2,'0'); return mm+':'+ss }
+
+    function updateUI(){ timeEl.textContent = format(state.remaining); modeEl.textContent = state.mode[0].toUpperCase()+state.mode.slice(1);
+      const total = state.mode==='focus'?state.focus:state.break; const pct = 100 - Math.round((state.remaining/total)*100);
+      ringEl.style.background = `conic-gradient(var(--accent) ${pct}%, rgba(255,255,255,0.04) ${pct}% )`;
+      startBtn.textContent = state.running? 'Pause':'Start';
+    }
+
+    let tickInterval = null;
+    function tick(){ if(!state.running) return; if(state.remaining>0){ state.remaining--; updateUI(); } else { // switch mode
+        state.mode = state.mode==='focus'? 'break':'focus'; state.remaining = state.mode==='focus'? state.focus: state.break; updateUI(); flash(); }
+      saveState(); }
+
+    function flash(){ // subtle visual cue
+      ringEl.animate([{transform:'scale(1)'},{transform:'scale(1.02)'},{transform:'scale(1)'}],{duration:700}); }
+
+    function start(){ if(!state.running){ state.running=true; if(!tickInterval) tickInterval = setInterval(tick,1000); } saveState(); updateUI(); }
+    function pause(){ state.running=false; clearInterval(tickInterval); tickInterval=null; saveState(); updateUI(); }
+    function reset(){ pause(); state.mode='focus'; state.focus=25*60; state.break=5*60; state.remaining = state.focus; saveState(); updateUI(); }
+
+    startBtn.addEventListener('click', ()=>{ state.running? pause(): start(); });
+    skipBtn.addEventListener('click', ()=>{ state.remaining = 0; tick(); });
+    resetBtn.addEventListener('click', reset);
+    t25.addEventListener('click', ()=>{ state.focus=25*60; state.break=5*60; state.remaining=state.focus; saveState(); updateUI(); });
+    t50.addEventListener('click', ()=>{ state.focus=50*60; state.break=10*60; state.remaining=state.focus; saveState(); updateUI(); });
+    tCustom.addEventListener('click', ()=>{
+      const f = parseInt(prompt('Focus minutes','25')); const b = parseInt(prompt('Break minutes','5'));
+      if(!isNaN(f)&&!isNaN(b)){ state.focus=f*60; state.break=b*60; state.remaining=state.focus; saveState(); updateUI(); }
+    });
+
+    // restore timer on load
+    updateUI(); if(state.running) start();
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown',(e)=>{
+      if(e.code === 'Space'){ e.preventDefault(); state.running? pause(): start(); }
+      if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='s'){ e.preventDefault(); localStorage.setItem(LS.NOTES, notesEl.value); notesEl.blur(); const t = document.getElementById('quote'); t.textContent='Saved — ' + (new Date()).toLocaleTimeString(); setTimeout(()=> t.textContent = QUOTES[Math.floor(Math.random()*QUOTES.length)], 1600); }
+    });
+
+    // Expose small API to console (nice for tinkering)
+    window.PD = { state, todos, notesEl, saveState, saveTodos };
+  </script>
+</body>
+</html>
